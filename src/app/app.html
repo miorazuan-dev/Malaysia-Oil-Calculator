@@ -1,0 +1,153 @@
+<main class="page">
+  <header>
+    <h1>Kalkulator Minyak</h1>
+    <p class="sub">Kira liter, kos dan jarak mengikut harga runcit semasa di Malaysia.</p>
+  </header>
+
+  <section class="card">
+    <label class="field">
+      <span>Jenis minyak</span>
+      <select [value]="fuelKey()" (change)="selectFuel($any($event.target).value)">
+        @for (group of groups; track group) {
+          <optgroup [label]="group">
+            @for (fuel of fuelsIn(group); track fuel.key) {
+              <option [value]="fuel.key" [selected]="fuel.key === fuelKey()">
+                {{ fuel.label }} — RM {{ fuel.price.toFixed(2) }}
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
+
+    <div class="field">
+      <span>Harga seliter (RM)</span>
+      <output class="readonly">{{ price().toFixed(2) }}</output>
+    </div>
+
+    <p class="note" [class.warn]="status() === 'fallback'">
+      @switch (status()) {
+        @case ('loading') {
+          Memuatkan harga semasa…
+        }
+        @case ('live') {
+          Harga rasmi setakat {{ formatDate(priceDate()) }} (data.gov.my).
+        }
+        @case ('fallback') {
+          Harga semasa tidak dapat dimuatkan. Menggunakan harga simpanan
+          {{ formatDate(priceDate()) }}, yang mungkin sudah berubah.
+        }
+      }
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="Cara kiraan">
+      @for (m of modes; track m.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="mode() === m.id"
+          [class.active]="mode() === m.id"
+          (click)="setMode(m.id)"
+        >
+          {{ m.label }}
+        </button>
+      }
+    </div>
+
+    <label class="field">
+      <span>{{ currentMode().hint }} ({{ currentMode().unit }})</span>
+      <input
+        type="number"
+        inputmode="decimal"
+        min="0"
+        step="any"
+        [value]="amount()"
+        (input)="amount.set(num($event))"
+      />
+    </label>
+
+    <label class="field">
+      <span>
+        Penggunaan minyak kenderaan (km/liter)
+        @if (mode() !== 'jarak') {
+          <em>— pilihan</em>
+        }
+      </span>
+      <input
+        type="number"
+        inputmode="decimal"
+        min="0"
+        step="any"
+        [value]="kmPerLiter()"
+        (input)="kmPerLiter.set(num($event))"
+      />
+    </label>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    @if (result(); as r) {
+      <div class="tiles">
+        <div class="tile">
+          <span class="label">Minyak</span>
+          <span class="value">{{ r.liters.toFixed(2) }} <small>liter</small></span>
+        </div>
+        <div class="tile">
+          <span class="label">Kos</span>
+          <span class="value"><small>RM</small> {{ r.cost.toFixed(2) }}</span>
+        </div>
+        @if (r.distance !== null) {
+          <div class="tile">
+            <span class="label">Jarak anggaran</span>
+            <span class="value">{{ r.distance.toFixed(1) }} <small>km</small></span>
+          </div>
+        }
+        @if (r.costPerKm !== null) {
+          <div class="tile">
+            <span class="label">Kos setiap km</span>
+            <span class="value"><small>RM</small> {{ r.costPerKm.toFixed(2) }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="empty">Masukkan nilai yang lebih besar daripada 0 untuk melihat kiraan.</p>
+    }
+  </section>
+
+  @if (comparison(); as c) {
+    <section class="card">
+      <h2>Subsidi lawan tanpa subsidi</h2>
+      @if (c.rows.length > 0) {
+        <p class="note">Jumlah kos bagi {{ c.liters.toFixed(2) }} liter yang sama.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Harga</th>
+              <th scope="col" class="num">RM/liter</th>
+              <th scope="col" class="num">Jumlah (RM)</th>
+              <th scope="col" class="num">Jimat (RM)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of c.rows; track row.key) {
+              <tr [class.selected]="row.selected">
+                <th scope="row">{{ row.label }}</th>
+                <td class="num">{{ row.price.toFixed(2) }}</td>
+                <td class="num">{{ row.total.toFixed(2) }}</td>
+                <td class="num">{{ row.saving === null ? '–' : row.saving.toFixed(2) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="empty">{{ c.group }} tiada harga subsidi.</p>
+      }
+    </section>
+  }
+
+  <footer>
+    Sumber harga: Kementerian Kewangan melalui data.gov.my, dikemas kini setiap minggu. Bukan laman
+    rasmi kerajaan. Harga subsidi tertakluk kepada kelayakan.
+  </footer>
+</main>
